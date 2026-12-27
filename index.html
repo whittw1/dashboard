@@ -150,6 +150,7 @@ tfoot th, tfoot td { font-weight: 700; border-top: 2px solid var(--edge); border
 #loading { text-align: center; padding: 80px 20px; color: var(--muted); font-size: 15px; }
 .spinner { width: 30px; height: 30px; border: 3px solid var(--edge); border-top-color: var(--blue); border-radius: 50%; animation: spin .75s linear infinite; margin: 0 auto 14px; }
 @keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 620px) { .tabs { flex-basis: 100%; max-width: none; } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 </style>
 </head>
@@ -240,7 +241,7 @@ async function loadHealth(cfg) {
 function syncedText() {
   if (!SYNCED) return '';
   const d = new Date(SYNCED), time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  return 'synced ' + (iso(d) === today() ? 'today' : show(iso(d))) + ' at ' + time;
+  return 'health data from ' + (iso(d) === today() ? '' : show(iso(d)) + ', ') + time;
 }
 
 // ─── Activity tab ─────────────────────────────────────────────────────────────
@@ -345,7 +346,7 @@ function renderActivity() {
       <table><thead><tr>${[['Month', 25], ['Days', 14], ['Steps', 19], ['Cal', 14], ['Stand', 14], [goalK + '+', 14]].map(([h, w]) => `<th scope="col" style="width:${w}%">${h}</th>`).join('')}</tr></thead>
       <tbody>${rows}</tbody>
       <tfoot><tr><th scope="row">Year</th><td>${n}</td><td>${fmt(avg(days, 0))}</td><td>${fmt(avg(days, 1))}</td><td>${fmt(avg(days, 2), 1)}</td><td>${over}</td></tr></tfoot></table>
-      <p class="note">${mm.some(thin) ? '* Stand hours look under-recorded in the export for this month.<br>' : ''}Active energy excludes resting calories. ${goalK}+ counts days with at least ${fmt(goal)} steps.</p>
+      <p class="note">${mm.some(thin) ? `* Stand hours look under-recorded in the export for ${mm.filter(thin).map(m => monthName(m)).join(', ')}.<br>` : ''}Active energy excludes resting calories. ${goalK}+ counts days with at least ${fmt(goal)} steps.</p>
     </section>`;
 }
 
@@ -446,7 +447,7 @@ function runSync(health) {
   const cfg = sync, h = wantHealth;
   wantHealth = false;
   running = exchange(cfg, h)
-    .then(() => { bad = false; status = 'Up to date at ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); })
+    .then(() => { bad = false; status = 'Checked GitHub at ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); })
     .catch(e => { bad = e.code !== 0; status = e.message || 'Something went wrong. It will try again later.'; if (h) loadedAt = 0; })
     .finally(() => { running = null; render(true); if (again) { again = false; runSync(); } });
   return running;
@@ -471,7 +472,7 @@ async function connect() {
     if (running) await running;
     await exchange(cfg, true);
     sync = cfg; bad = false; loadedAt = Date.now(); ui.setup = false;
-    status = store.set(SYNC, sync) ? 'Up to date' : 'Connected, but this browser won\u2019t remember it.';
+    status = store.set(SYNC, sync) ? 'Connected to GitHub' : 'Connected, but this browser won\u2019t remember it.';
     $('setup-token').value = '';
     render();
   } catch (e) { fail(e.code === 0 ? 'Couldn\u2019t reach GitHub. Check your connection.' : e.message); }
